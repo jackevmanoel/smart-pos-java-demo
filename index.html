@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart POS — venda na maquininha · Jackeliny Vieira</title>
+<style>
+:root{
+  --paper:#f4efe6; --ink:#14161c; --muted:#5c6068; --line:#ddd3c2;
+  --navy:#0b1e3f; --navy2:#12295a; --pink:#ff4fa3; --pink-soft:#ffe3f0;
+  --cream:#fbf8f1; --screen:#f7f5ef; --card:#ffffff; --ok:#0e6b4f; --ok-bg:#e2f2ea;
+  --warn:#8a5a00; --warn-bg:#fdf0d3; --radius:18px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);
+  font-family:"Avenir Next",Avenir,"Segoe UI",system-ui,-apple-system,sans-serif;
+  font-size:16px;line-height:1.5}
+::selection{background:var(--pink);color:#fff}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+
+/* ---------- header ---------- */
+header{max-width:1180px;margin:0 auto;padding:44px 24px 8px}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:700;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+.eyebrow::before{content:"";width:26px;height:2px;background:var(--pink)}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;
+  font-size:clamp(34px,5.4vw,58px);line-height:1.04;letter-spacing:-.01em;margin:14px 0 12px;max-width:14ch}
+h1 em{font-style:italic;color:var(--navy)}
+.lede{max-width:62ch;color:var(--muted);margin:0;font-size:16.5px}
+.lede b{color:var(--ink);font-weight:650}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.meta span{font-size:12px;font-weight:600;letter-spacing:.04em;border:1px solid var(--line);
+  background:var(--cream);border-radius:999px;padding:5px 12px;color:var(--muted)}
+.meta span b{color:var(--ink)}
+
+/* ---------- layout ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 56px;
+  display:grid;grid-template-columns:400px 1fr;gap:44px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:1fr;gap:34px;padding:22px 16px 44px}
+  header{padding:30px 16px 4px}}
+
+/* ---------- terminal hardware ---------- */
+.stage{position:sticky;top:24px}
+@media(max-width:900px){.stage{position:static;display:flex;flex-direction:column;align-items:center}}
+.terminal{width:min(384px,94vw);background:var(--navy);border-radius:44px;
+  padding:18px 16px 22px;box-shadow:0 34px 70px rgba(11,30,63,.35),0 4px 14px rgba(11,30,63,.25);
+  border:1px solid #1d3566}
+.printer{height:10px;border-radius:6px;background:#07142e;margin:2px 26px 14px;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.7)}
+.screen{background:var(--screen);border-radius:28px;padding:18px 16px 16px;
+  display:flex;flex-direction:column;gap:14px;min-height:660px}
+.hw{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding:0 6px}
+.hw .slot{width:118px;height:8px;border-radius:5px;background:#07142e;box-shadow:inset 0 2px 3px rgba(0,0,0,.7)}
+.hw .dots{display:flex;gap:7px}
+.hw .dots i{width:9px;height:9px;border-radius:50%;background:#28457e;display:block}
+.hw .dots i.on{background:var(--pink)}
+.stage figcaption{margin-top:16px;font-size:12.5px;color:var(--muted);text-align:center;max-width:384px}
+
+/* ---------- screen ui ---------- */
+.statusbar{display:flex;justify-content:space-between;align-items:center;
+  font-size:11.5px;font-weight:600;color:var(--muted);letter-spacing:.03em}
+#net{color:var(--ok)}
+#net.off{color:var(--warn)}
+.brandrow{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;
+  padding-bottom:12px;border-bottom:1px solid #e6dfd0}
+.brand{font-family:Georgia,serif;font-size:27px;line-height:1;color:var(--navy)}
+.brand small{display:block;font-family:inherit;font-size:11px;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted);margin-top:5px;font-weight:700}
+.badge{background:var(--pink-soft);color:#a3135c;font-size:10.5px;font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase;padding:5px 9px;border-radius:999px;white-space:nowrap}
+label.lab{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px}
+.row{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
+input,select{width:100%;padding:10px 12px;border:1px solid #d8d0bd;border-radius:12px;
+  background:#fff;font:inherit;font-size:14.5px;color:var(--ink)}
+input::placeholder{color:#a39a86}
+.btn{border:0;border-radius:12px;padding:9px 14px;font-size:13.5px;font-weight:650;
+  background:var(--navy);color:#fff;transition:background .15s}
+.btn:hover{background:var(--pink)}
+.btn.primary{background:var(--pink);color:#fff;padding:13px 16px;font-size:15px;border-radius:14px;width:100%}
+.btn.primary:hover{background:var(--navy)}
+.btn.ghost{background:#ece5d4;color:var(--ink)}
+.btn.ghost:hover{background:var(--pink);color:#fff}
+.btn.small{padding:7px 12px;font-size:12.5px;border-radius:10px}
+
+/* cart */
+.cart{background:var(--card);border:1.5px solid var(--navy);border-radius:var(--radius);padding:14px 14px 12px}
+.cart.flash{animation:flash .55s}
+@keyframes flash{40%{background:var(--pink-soft)}}
+.cart h3{margin:0 0 4px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;
+  display:flex;justify-content:space-between;align-items:center}
+.cart h3 .n{background:var(--navy);color:#fff;border-radius:999px;min-width:24px;height:24px;
+  display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;padding:0 7px}
+.empty{color:var(--muted);font-size:13.5px;margin:8px 0 4px}
+.empty b{color:var(--ink)}
+.item{padding:10px 0;border-bottom:1px dashed #e3dac7}
+.item:last-of-type{border-bottom:0}
+.itemtop{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.itemtop .nm{font-weight:650;font-size:14.5px}
+.itemtop .sku{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:1px}
+.itemtop .amt{font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qty{display:flex;align-items:center;gap:8px;margin-top:7px}
+.qty button{width:26px;height:26px;padding:0;border-radius:8px;border:1px solid #d8d0bd;
+  background:var(--cream);font-size:15px;line-height:1;font-weight:700;color:var(--navy)}
+.qty button:hover{background:var(--pink);color:#fff;border-color:var(--pink)}
+.qty b{min-width:20px;text-align:center;font-variant-numeric:tabular-nums}
+.qty .remove{width:auto;height:26px;padding:0 10px;font-size:11.5px;font-weight:650;
+  color:#a3135c;background:var(--pink-soft);border-color:transparent;margin-left:auto}
+.qty .remove:hover{background:#a3135c;color:#fff}
+.totals{margin-top:10px;padding-top:10px;border-top:1px solid #e6dfd0}
+.line{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);padding:2.5px 0}
+.line b{color:var(--ink);font-variant-numeric:tabular-nums;font-weight:650}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;
+  padding-top:10px;border-top:2px solid var(--navy)}
+.total span{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.total b{font-family:Georgia,serif;font-size:30px;font-weight:500;color:var(--navy);font-variant-numeric:tabular-nums}
+
+/* catalog */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.prod{text-align:left;background:var(--card);border:1px solid #e0d7c2;border-radius:16px;
+  padding:11px 12px;color:var(--ink);transition:border-color .15s,transform .1s}
+.prod:hover{border-color:var(--pink)}
+.prod:active{transform:scale(.985)}
+.prod .sw{width:26px;height:26px;border-radius:9px;margin-bottom:8px;display:block}
+.prod .nm{font-weight:650;font-size:13.5px;line-height:1.3;display:block}
+.prod .sku{font-size:11px;color:var(--muted);display:block;margin:2px 0 7px;letter-spacing:.03em}
+.prod .pr{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.prod .price{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.prod .site{color:#a39a86;text-decoration:line-through;font-size:11.5px;font-variant-numeric:tabular-nums}
+.prod .add{margin-top:8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#a3135c}
+
+/* payment */
+.paygrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.paygrid button{border:1px solid #d8d0bd;background:#fff;border-radius:12px;padding:9px 4px;
+  font-size:12.5px;font-weight:650;color:var(--muted)}
+.paygrid button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+#cashBox{display:none}
+.changebox{background:var(--ok-bg);color:var(--ok);border-radius:12px;padding:10px 12px;
+  font-size:13.5px;font-weight:700;text-align:center;display:flex;align-items:center;justify-content:center}
+.changebox.short{background:var(--warn-bg);color:var(--warn)}
+.status{font-size:12.5px;font-weight:600;padding:10px 12px;border-radius:12px;
+  background:var(--ok-bg);color:var(--ok);text-align:center}
+.status.off{background:var(--warn-bg);color:var(--warn)}
+
+/* ---------- side panels ---------- */
+.side{display:flex;flex-direction:column;gap:20px;min-width:0}
+.panel{background:var(--cream);border:1px solid var(--line);border-radius:22px;padding:26px 28px}
+@media(max-width:560px){.panel{padding:20px}}
+.panel h2{font-family:Georgia,serif;font-weight:500;font-size:25px;margin:0 0 10px;color:var(--navy)}
+.panel p{color:var(--muted);margin:0 0 12px}
+.panel p b{color:var(--ink)}
+.feat{list-style:none;margin:0;padding:0}
+.feat li{display:flex;gap:14px;padding:13px 0;border-top:1px solid var(--line)}
+.feat li:first-child{border-top:0;padding-top:2px}
+.feat .no{font-family:Georgia,serif;font-style:italic;color:var(--pink);font-size:17px;line-height:1.3;min-width:26px}
+.feat b{display:block;font-size:15px}
+.feat span{color:var(--muted);font-size:14px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+#syncLog{font-size:13px;color:var(--muted);margin:14px 0 0;font-variant-numeric:tabular-nums}
+.receiptwrap{display:flex;justify-content:center;background:#e9e1cf;border-radius:16px;padding:22px 14px}
+.receipt{background:#fff;color:#191b20;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  font-size:12.5px;line-height:1.65;padding:20px 18px;width:min(330px,100%);
+  white-space:pre-wrap;word-break:break-word;box-shadow:0 10px 26px rgba(20,22,28,.14);
+  border-top:3px dashed #cfc6ae;border-bottom:3px dashed #cfc6ae}
+.stack{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.stack span{font-size:12.5px;font-weight:600;background:var(--navy);color:#e8edf8;
+  border-radius:999px;padding:6px 13px}
+.stack span.alt{background:transparent;color:var(--navy);border:1px solid var(--navy)}
+footer{max-width:1180px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:13px;
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:20px}
+@media(max-width:560px){footer{padding-left:16px;padding-right:16px}}
+
+/* POS intuitive override */
+.terminal{width:min(410px,96vw);background:#10131a;border-radius:36px;padding:14px 12px 18px}
+.screen{background:#fff;border-radius:24px;padding:0;gap:0;overflow:hidden;min-height:720px}
+.pos-head{background:#0b1e3f;color:#fff;padding:16px 18px 14px}
+.pos-head .statusbar{color:#b9c6e2}.pos-head #net{color:#5ee0b8}
+.pos-title{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.pos-title b{font-size:22px}.pos-title span{background:#ff4fa3;color:#fff;font-size:11px;font-weight:800;padding:6px 10px;border-radius:999px}
+.steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:12px 14px;background:#f4efe6;border-bottom:1px solid #e6dfd0}
+.steps div{text-align:center;font-size:11px;font-weight:800;color:#5c6068;padding:8px 2px;border-radius:10px;background:#fff}
+.steps div.active{background:#0b1e3f;color:#fff}
+.pos-body{padding:16px;display:flex;flex-direction:column;gap:18px;flex:1}
+.step-label{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:800;color:#0b1e3f;margin-bottom:10px}
+.step-label i{width:26px;height:26px;border-radius:50%;background:#ff4fa3;color:#fff;display:grid;place-items:center;font-style:normal;font-size:13px}
+.scanrow{display:flex;gap:8px}.scanrow input{height:56px;font-size:17px;border:2px solid #0b1e3f;border-radius:14px}
+.scanrow button{min-width:104px;border-radius:14px;font-size:15px}
+.grid{gap:10px}.prod{min-height:118px;border-radius:16px;padding:13px}.prod .add{display:block;background:#ffe3f0;color:#a3135c;text-align:center;padding:9px;border-radius:10px;font-size:12px}
+.cart{border:2px solid #0b1e3f;border-radius:18px;padding:14px;background:#fbf8f1}
+.qty button{width:44px;height:44px;border-radius:12px;font-size:20px}.qty .remove{height:44px;padding:0 14px}
+.paygrid button{min-height:64px;font-size:15px;border-radius:14px;border:2px solid #d8d0bd}
+.paygrid button[aria-pressed="true"]{background:#ff4fa3;border-color:#ff4fa3}
+select,input{height:52px}
+.pos-foot{position:sticky;bottom:0;background:#fff;border-top:2px solid #0b1e3f;padding:14px 16px 16px;box-shadow:0 -8px 24px rgba(0,0,0,.08)}
+.pos-foot .total{border:0;margin:0 0 10px;padding:0}.pos-foot .total b{font-family:inherit;font-size:34px;font-weight:900}
+.btn.primary{min-height:60px;font-size:17px;border-radius:16px}
+.status{margin-top:10px}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Projeto fictício · prova de experiência real</div>
+  <h1>Venda na maquininha, <em>sem depender do site.</em></h1>
+  <p class="lede">Demo interativa baseada em <b>7 meses desenvolvendo app Android em Java</b> para terminal
+  inteligente de pagamento: catálogo sincronizado, leitura de código de barras, SKU, preço exclusivo do canal,
+  cupom, juros, débito, dinheiro com troco e impressão do cupom fiscal. Marcas, produtos e dados são fictícios.</p>
+  <div class="meta">
+    <span><b>Android</b> · Java</span>
+    <span><b>Smart POS</b> · SDK do terminal</span>
+    <span><b>ERP</b> · sincronização por API</span>
+    <span><b>Offline</b> · banco local</span>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <figure class="stage" style="margin:0">
+    <div class="terminal" aria-label="Terminal de pagamento fictício">
+      <div class="printer" aria-hidden="true"></div>
+      <div class="screen">
+        <div class="pos-head"><div class="statusbar"><span>Loja Centro · Caixa 02</span><span id="net">● Online</span></div><div class="pos-title"><b>Nova venda</b><span>PREÇO MAQUININHA</span></div></div><div class="steps"><div class="active">1 Adicionar</div><div>2 Conferir</div><div>3 Pagar</div></div><div class="pos-body">
+
+
+        <div>
+          <div class="step-label"><i>1</i> Escaneie ou toque no produto</div>
+          <div class="scanrow">
+            <input id="barcode" inputmode="numeric" placeholder="Ex.: 7891001" aria-label="Código de barras ou SKU">
+            <button id="scan" class="btn" style="flex:.5">Escanear</button>
+          </div>
+        </div>
+
+        <div>
+          
+          <div class="grid" id="catalog"></div>
+        </div>
+
+        <div class="step-label"><i>2</i> Confira os itens</div><section class="cart" id="cartBox" aria-label="Produtos selecionados">
+          <h3>Produtos selecionados <span class="n" id="count">0</span></h3>
+          <div id="items"></div>
+          <div class="totals">
+            <div class="line"><span>Subtotal (preço do canal)</span><b id="sub">R$ 0,00</b></div>
+            <div class="line"><span>Cupom de desconto</span><b id="disc">− R$ 0,00</b></div>
+            <div class="line"><span>Juros do parcelamento</span><b id="interest">R$ 0,00</b></div>
+            <div class="total"><span>Total</span><b id="total">R$ 0,00</b></div>
+          </div>
+        </section>
+
+        <div>
+          <label class="lab" for="coupon">Cupom de desconto</label>
+          <div class="row">
+            <input id="coupon" placeholder="Experimente POS10" aria-label="Cupom de desconto">
+            <button id="applyCoupon" class="btn ghost" style="flex:.5">Aplicar</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="step-label"><i>3</i> Como o cliente paga?</div>
+          <div class="paygrid" role="group" aria-label="Forma de pagamento">
+            <button type="button" data-pay="credit" aria-pressed="true">Crédito</button>
+            <button type="button" data-pay="debit" aria-pressed="false">Débito</button>
+            <button type="button" data-pay="cash" aria-pressed="false">Dinheiro</button>
+          </div>
+          <div id="creditBox" style="margin-top:8px">
+            <select id="installments" aria-label="Parcelas no crédito">
+              <option value="1">1x sem juros</option>
+              <option value="3">3x com juros</option>
+              <option value="6">6x com juros</option>
+            </select>
+          </div>
+          <div id="cashBox" style="margin-top:8px">
+            <div class="row">
+              <input id="cashReceived" type="number" min="0" step="0.01" placeholder="Valor recebido R$" aria-label="Valor recebido em dinheiro">
+              <div class="changebox" id="change">Troco R$ 0,00</div>
+            </div>
+          </div>
+        </div>
+
+        </div><div class="pos-foot"><div class="total"><span>Total a cobrar</span><b id="totalFoot">R$ 0,00</b></div><button id="checkout" class="btn primary">Cobrar e imprimir cupom</button>
+        <div id="status" class="status" role="status">Catálogo sincronizado · banco local atualizado</div></div>
+      </div>
+      <div class="hw" aria-hidden="true">
+        <div class="slot"></div>
+        <div class="dots"><i></i><i></i><i class="on"></i><i></i></div>
+      </div>
+    </div>
+    <figcaption>Terminal fictício. Toque num produto ou escaneie o SKU 7891001 para montar a venda.</figcaption>
+  </figure>
+
+  <div class="side">
+    <section class="panel">
+      <h2>O que esta tela mostra</h2>
+      <p>Para que serve: <b>vender no balcão direto na maquininha</b>. O vendedor escaneia o produto,
+      confere SKU e preço exclusivo do canal, aplica cupom e juros, recebe em crédito, débito ou
+      dinheiro com troco, e o cupom fiscal sai impresso no próprio terminal.</p>
+      <ul class="feat">
+        <li><span class="no">01</span><div><b>Catálogo + código de barras</b>
+          <span>Busca por SKU escaneado ou toque no produto; quantidade ajustável item a item.</span></div></li>
+        <li><span class="no">02</span><div><b>Preço por canal</b>
+          <span>O preço da maquininha pode diferir do site — os dois aparecem lado a lado.</span></div></li>
+        <li><span class="no">03</span><div><b>Regras comerciais</b>
+          <span>Cupom POS10 dá 10%; crédito parcelado calcula juros; débito é à vista; dinheiro calcula o troco e bloqueia valor menor que o total.</span></div></li>
+        <li><span class="no">04</span><div><b>Offline de verdade</b>
+          <span>Sem rede, a venda continua pelo banco local e entra na fila de sincronização.</span></div></li>
+        <li><span class="no">05</span><div><b>Sincronização</b>
+          <span>Painel exclusivo do terminal e API de ERP fictícia atualizam catálogo e preços.</span></div></li>
+      </ul>
+      <div class="actions">
+        <button id="toggleNet" class="btn small">Simular offline</button>
+        <button id="sync" class="btn small ghost">Sincronizar catálogo</button>
+      </div>
+      <p id="syncLog">Última sincronização: agora · 6 produtos · preços do canal v12</p>
+    </section>
+
+    <section class="panel">
+      <h2>Cupom fiscal</h2>
+      <p>Emitido pelo terminal ao fechar a venda, com itens, quantidades, desconto, juros,
+      forma de pagamento, valor recebido e troco.</p>
+      <div class="receiptwrap"><div class="receipt" id="receipt">Aguardando venda…</div></div>
+    </section>
+
+    <section class="panel">
+      <h2>Stack da experiência real</h2>
+      <p>Esta página é só a vitrine interativa. O app original rodava embarcado no terminal,
+      integrado ao SDK de pagamento e ao ERP da loja — sem marca de adquirente ou ERP nesta demo.</p>
+      <div class="stack">
+        <span>Android</span><span>Java</span><span>SDK Smart POS</span>
+        <span class="alt">API de ERP</span><span class="alt">Banco local offline</span>
+        <span class="alt">Leitura de barcode</span><span class="alt">Impressão fiscal</span>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <span>Projeto fictício de portfólio de Jackeliny Vieira.</span>
+  <span>Nenhum dado real de loja, cliente ou pagamento.</span>
+</footer>
+
+<script>
+const products=[
+{sku:'7891001',name:'Sérum facial 30ml',site:129.9,pos:119.9,color:'#e8b4c8'},
+{sku:'7891002',name:'Protetor solar FPS60',site:89.9,pos:79.9,color:'#f2c14e'},
+{sku:'7891003',name:'Shampoo 300ml',site:54.9,pos:49.9,color:'#9db8a4'},
+{sku:'7891004',name:'Máscara capilar',site:69.9,pos:64.9,color:'#b7a6d9'},
+{sku:'7891005',name:'Hidratante corporal',site:59.9,pos:59.9,color:'#a8c4d8'},
+{sku:'7891006',name:'Kit rotina de pele',site:199.9,pos:179.9,color:'#e0a184'}];
+let cart=new Map(),coupon=false,online=true,payMethod='credit';
+const money=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const $=id=>document.getElementById(id);
+const find=sku=>products.find(p=>p.sku===sku);
+
+function renderCatalog(){
+  $('catalog').innerHTML=products.map(p=>
+    `<button type="button" class="prod" onclick="add('${p.sku}')" aria-label="Adicionar ${p.name}">
+       <span class="sw" style="background:${p.color}"></span>
+       <span class="nm">${p.name}</span>
+       <span class="sku">SKU ${p.sku}</span>
+       <span class="pr"><span class="price">${money(p.pos)}</span><span class="site">${money(p.site)} no site</span></span>
+       <span class="add">+ Adicionar</span>
+     </button>`).join('');
+}
+function add(sku){
+  const p=find(sku);
+  if(!p){setStatus('Produto não encontrado no catálogo local.');return}
+  cart.set(sku,(cart.get(sku)||0)+1);
+  render();
+  const box=$('cartBox');
+  box.classList.remove('flash');void box.offsetWidth;box.classList.add('flash');
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+  setStatus(p.name+' adicionado · quantidade '+cart.get(sku));
+}
+function changeQty(sku,d){
+  const q=(cart.get(sku)||0)+d;
+  if(q<=0)cart.delete(sku);else cart.set(sku,q);
+  render();
+}
+function removeItem(sku){cart.delete(sku);render()}
+function setStatus(msg){$('status').textContent=msg}
+
+function totals(){
+  const sub=[...cart].reduce((a,[sku,q])=>a+find(sku).pos*q,0);
+  const disc=coupon?sub*.1:0;
+  const n=payMethod==='credit'?+$('installments').value:0;
+  const interest=n>1?(sub-disc)*.0199*n:0;
+  const total=sub-disc+interest;
+  const received=parseFloat($('cashReceived').value)||0;
+  return{sub,disc,interest,total,n,received,change:Math.max(0,received-total)};
+}
+function render(){
+  const t=totals();
+  $('count').textContent=[...cart.values()].reduce((a,q)=>a+q,0);
+  $('items').innerHTML=cart.size?[...cart].map(([sku,q])=>{
+    const p=find(sku);
+    return `<div class="item">
+      <div class="itemtop">
+        <span class="nm">${p.name}<span class="sku">SKU ${p.sku} · ${money(p.pos)} un.</span></span>
+        <span class="amt">${money(p.pos*q)}</span>
+      </div>
+      <div class="qty">
+        <button type="button" aria-label="Diminuir quantidade de ${p.name}" onclick="changeQty('${sku}',-1)">−</button>
+        <b aria-label="Quantidade">${q}</b>
+        <button type="button" aria-label="Aumentar quantidade de ${p.name}" onclick="changeQty('${sku}',1)">+</button>
+        <button type="button" class="remove" onclick="removeItem('${sku}')">Remover</button>
+      </div>
+    </div>`;
+  }).join('')
+  :'<p class="empty">Nenhum produto selecionado.<br>Toque num produto do catálogo ou escaneie <b>7891001</b>.</p>';
+  $('sub').textContent=money(t.sub);
+  $('disc').textContent='− '+money(t.disc);
+  $('interest').textContent=money(t.interest);
+  $('total').textContent=money(t.total);$('totalFoot').textContent=money(t.total);document.querySelectorAll('.steps div').forEach((e,i)=>e.classList.toggle('active',i===(cart.size?1:0)));
+  renderPay(t);
+}
+function renderPay(t){
+  t=t||totals();
+  $('creditBox').style.display=payMethod==='credit'?'block':'none';
+  $('cashBox').style.display=payMethod==='cash'?'block':'none';
+  const short=t.received<t.total;
+  $('change').textContent=short?'Faltam '+money(t.total-t.received):'Troco '+money(t.change);
+  $('change').classList.toggle('short',short&&t.total>0);
+}
+document.querySelectorAll('[data-pay]').forEach(btn=>{
+  btn.onclick=()=>{
+    payMethod=btn.dataset.pay;
+    document.querySelectorAll('[data-pay]').forEach(b=>b.setAttribute('aria-pressed',b===btn?'true':'false'));
+    render();
+  };
+});
+$('installments').onchange=render;
+$('cashReceived').oninput=()=>renderPay();
+$('scan').onclick=()=>{add($('barcode').value.trim());$('barcode').value='';$('barcode').focus()};
+$('barcode').addEventListener('keydown',e=>{if(e.key==='Enter')$('scan').click()});
+$('applyCoupon').onclick=()=>{
+  coupon=$('coupon').value.trim().toUpperCase()==='POS10';
+  setStatus(coupon?'Cupom POS10 aplicado: 10% de desconto.':'Cupom inválido.');
+  render();
+};
+$('toggleNet').onclick=()=>{
+  online=!online;
+  $('net').textContent=online?'● Online':'○ Offline';
+  $('net').classList.toggle('off',!online);
+  $('status').className='status'+(online?'':' off');
+  setStatus(online?'Online · sincronização disponível':'Offline · vendendo pelo banco local, fila de sincronização ativa');
+  $('toggleNet').textContent=online?'Simular offline':'Voltar online';
+};
+$('sync').onclick=()=>{
+  $('syncLog').textContent=online
+    ?'Sincronizando painel + API de ERP fictícia… concluído: 6 produtos, preços do canal v13.'
+    :'Sem rede: sincronização enfileirada para quando a conexão voltar.';
+  setStatus($('syncLog').textContent);
+};
+$('checkout').onclick=()=>{
+  if(!cart.size){setStatus('Adicione um item antes de cobrar.');return}
+  const t=totals();
+  if(payMethod==='cash'&&t.received<t.total){
+    setStatus('Valor recebido menor que o total. Faltam '+money(t.total-t.received)+'.');
+    return;
+  }
+  const pay=payMethod==='debit'?'DÉBITO À VISTA'
+    :payMethod==='cash'?`DINHEIRO\nRECEBIDO ${money(t.received)}\nTROCO ${money(t.change)}`
+    :`CRÉDITO ${t.n}X DE ${money(t.total/t.n)}`;
+  $('receipt').textContent=
+`POS LIVRE — LOJA CENTRO
+CUPOM FISCAL FICTÍCIO
+------------------------------
+`+[...cart].map(([sku,q])=>{
+    const p=find(sku);
+    return `${p.sku} ${p.name} x${q}\n  ${money(p.pos)} un. = ${money(p.pos*q)}`;
+  }).join('\n')+
+`
+------------------------------
+SUBTOTAL ${money(t.sub)}
+DESCONTO ${money(t.disc)}
+JUROS ${money(t.interest)}
+TOTAL ${money(t.total)}
+PAGAMENTO ${pay}
+${online?'SINCRONIZADO':'OFFLINE — NA FILA'}
+Obrigado pela compra!`;
+  setStatus('Pagamento registrado (simulação) · cupom fiscal emitido');
+  cart.clear();coupon=false;$('coupon').value='';$('cashReceived').value='';
+  render();
+  $('receipt').scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+renderCatalog();
+render();
+</script>
+</body>
+</html>
